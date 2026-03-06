@@ -1,0 +1,157 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  phone     String
+  role      String   @default("user") // user, admin
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  bookings  Booking[]
+  
+  @@map("users")
+}
+
+model Route {
+  id          Int      @id @default(autoincrement())
+  from        String
+  to          String
+  distance    Float    // in km
+  duration    String   // e.g., "6 hours"
+  basePrice   Float
+  description String?
+  isPopular   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  busSchedules BusSchedule[]
+  
+  @@map("routes")
+}
+
+model Bus {
+  id            Int      @id @default(autoincrement())
+  busName       String
+  operator      String
+  busType       String   // AC Sleeper, AC Seater, etc.
+  totalSeats    Int
+  amenities     String   // JSON array as string
+  rating        Float    @default(0)
+  reviews       Int      @default(0)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  schedules     BusSchedule[]
+  
+  @@map("buses")
+}
+
+model BusSchedule {
+  id              Int      @id @default(autoincrement())
+  busId           Int
+  routeId         Int
+  departureTime   String   // e.g., "7:00 AM"
+  arrivalTime     String   // e.g., "1:00 PM"
+  price           Float
+  originalPrice   Float?
+  boardingPoint   String
+  droppingPoint   String
+  availableSeats  Int
+  cancellation    String   @default("Free cancellation")
+  date            DateTime // Schedule date
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  bus             Bus      @relation(fields: [busId], references: [id], onDelete: Cascade)
+  route           Route    @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  seats           Seat[]
+  bookings        Booking[]
+  
+  @@map("bus_schedules")
+}
+
+model Seat {
+  id              Int      @id @default(autoincrement())
+  scheduleId      Int
+  seatNumber      Int
+  isBooked        Boolean  @default(false)
+  status          String   @default("available") // available, booked, damaged, blocked
+  isLadiesSeat    Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  schedule        BusSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  
+  @@unique([scheduleId, seatNumber])
+  @@map("seats")
+}
+
+model Package {
+  id            Int      @id @default(autoincrement())
+  title         String
+  description   String
+  location      String
+  duration      String   // e.g., "3 Days / 2 Nights"
+  price         Float
+  originalPrice Float?
+  rating        Float    @default(0)
+  reviews       Int      @default(0)
+  image         String?
+  includes      String   // JSON array as string
+  highlights    String   // JSON array as string
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@map("packages")
+}
+
+model Booking {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  scheduleId      Int
+  seatNumbers     String   // JSON array of seat numbers
+  passengerDetails String  // JSON array of passenger details
+  totalPrice      Float
+  status          String   @default("pending") // pending, confirmed, cancelled
+  paymentStatus   String   @default("pending") // pending, paid, refunded
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schedule        BusSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  
+  contactName     String   @default("")
+  contactEmail    String   @default("")
+  contactPhone    String   @default("")
+  
+  @@map("bookings")
+}
+
+model Contact {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  status    String   @default("new") // new, read, replied
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("contacts")
+}
+
