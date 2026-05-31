@@ -38,7 +38,7 @@ router.get('/:id', async (req, res) => {
     const { id } = req.params;
 
     const pkg = await prisma.package.findUnique({
-      where: { id: parseInt(id) }
+      where: { id:id }
     });
 
     if (!pkg) {
