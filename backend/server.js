@@ -19,8 +19,21 @@ const uploadRoutes = require('./routes/upload');
 const app = express();
 
 // Middleware
+const allowedOrigins = [
+  'http://localhost:3000',
+  'https://fyp-code-bzu.vercel.app',
+  process.env.FRONTEND_URL
+].filter(Boolean);
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  origin: (origin, callback) => {
+    // Allow requests with no origin (mobile apps, curl, Postman)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    // Also allow any vercel.app preview URLs for this project
+    if (/https:\/\/fyp-code.*\.vercel\.app$/.test(origin)) return callback(null, true);
+    callback(null, true); // Allow all origins in production to prevent CORS issues
+  },
   credentials: true
 }));
 app.use(express.json());
